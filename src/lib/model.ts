@@ -31,12 +31,28 @@ export function totalValue(chit: ChitTerms) {
   return paise(chit.per_time_amount) * chit.total_terms / 100;
 }
 
-/** Calendar date of a term, clamped to the end of shorter months. */
-export function termDate(chit: ChitTerms, term: number) {
-  const [year, month, day] = chit.start_date.split("-").map(Number);
-  const target = month - 1 + (term - 1) * chit.interval_months;
+/** Clamps to the end of shorter months. */
+function addMonths(date: string, months: number) {
+  const [year, month, day] = date.split("-").map(Number);
+  const target = month - 1 + months;
   const lastDay = new Date(Date.UTC(year, target + 1, 0)).getUTCDate();
   return new Date(Date.UTC(year, target, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+/** Calendar date of a term according to the original schedule. */
+export function termDate(chit: ChitTerms, term: number) {
+  return addMonths(chit.start_date, (term - 1) * chit.interval_months);
+}
+
+/** Expected date of an unrecorded term, following on from the latest earlier bid if there is one. */
+export function suggestedDate(chit: ChitTerms & { bids: Bid[] }, term: number) {
+  let previous: Bid | undefined;
+  for (const bid of chit.bids) {
+    if (bid.term_number < term && (!previous || bid.term_number > previous.term_number)) previous = bid;
+  }
+  return previous
+    ? addMonths(previous.date, (term - previous.term_number) * chit.interval_months)
+    : termDate(chit, term);
 }
 
 /** Members who share the discount: everyone except earlier winners and this term's bidder. */
@@ -83,7 +99,7 @@ export function chitSummary(chit: Chit) {
   return {
     recorded: chit.bids.length,
     nextTerm: next <= chit.total_terms ? next : null,
-    nextDate: next <= chit.total_terms ? termDate(chit, next) : null,
+    nextDate: next <= chit.total_terms ? suggestedDate(chit, next) : null,
     paid: paid / 100,
     saved: saved / 100,
     received: mine ? mine.net_in_hand_amount : null,

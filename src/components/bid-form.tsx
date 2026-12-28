@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { bidAmounts, maxDiscount, money, myBid, termDate, type Bid, type Chit } from "../lib/model";
+import { bidAmounts, maxDiscount, money, myBid, suggestedDate, type Bid, type Chit } from "../lib/model";
 import { FormDialog } from "./form-dialog";
 
 export type BidValues = {
@@ -25,7 +25,7 @@ export function BidForm({ chit, term, bid, onSave, onClose }: {
   const takenElsewhere = mine && mine.id !== bid?.id ? mine : undefined;
   const tookEarlier = !!takenElsewhere && takenElsewhere.term_number < term;
 
-  const [date, setDate] = useState(bid?.date ?? termDate(chit, term));
+  const [date, setDate] = useState(bid?.date ?? suggestedDate(chit, term));
   const [discount, setDiscount] = useState(bid ? String(bid.bid_discount) : limit === 0 ? "0" : "");
   const [isMine, setIsMine] = useState(bid?.is_mine ?? false);
   const [takenBy, setTakenBy] = useState(bid?.taken_by ?? "");

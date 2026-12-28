@@ -18,7 +18,7 @@ Do not commit `.env.local`. Changing `APP_PASSWORD` signs out existing sessions.
 
 ## How amounts are calculated
 
-With `T` total terms and `P` amount per term, the chit value is `T × P`. Term `n` is due `(n − 1) × interval` months after the start date, and each term has one winner who bids a discount `D`.
+With `T` total terms and `P` amount per term, the chit value is `T × P`. Each term has one winner who bids a discount `D`. The suggested date for a new term is the latest earlier bid's date plus the interval (multiplied by the number of terms in between). With no earlier bid, it is `(n − 1) × interval` months after the start date.
 
 | Who | Pays for term `n` |
 | --- | --- |

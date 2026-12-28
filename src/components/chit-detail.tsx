@@ -1,6 +1,6 @@
 "use client";
 
-import { chitSummary, displayDate, money, termDate, totalValue, type Bid, type Chit } from "../lib/model";
+import { chitSummary, displayDate, money, suggestedDate, totalValue, type Bid, type Chit } from "../lib/model";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return <div className="stat"><span>{label}</span><strong>{value}</strong></div>;
@@ -48,7 +48,7 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
           return <li key={term} className={bid?.is_mine ? "mine" : next ? "next" : undefined}>
             <div className="term-head">
               <strong>Term {term}</strong>
-              <small>{displayDate(bid?.date ?? termDate(chit, term))}</small>
+              <small>{displayDate(bid?.date ?? suggestedDate(chit, term))}</small>
               {bid && <span className="tag">{bid.is_mine ? "You took it" : bid.taken_by}</span>}
               {next && <span className="tag">Next</span>}
             </div>

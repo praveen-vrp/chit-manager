@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bidAmounts, chitSummary, maxDiscount, termDate } from "../src/lib/model.ts";
+import { bidAmounts, chitSummary, maxDiscount, suggestedDate, termDate } from "../src/lib/model.ts";
 
 const chit = { total_terms: 20, per_time_amount: 10000, start_date: "2026-01-31", interval_months: 5 };
 const open = { isMine: false, tookEarlier: false };
@@ -25,11 +25,19 @@ test("terms repeat every interval and clamp to shorter months", () => {
   assert.equal(termDate(chit, 4), "2027-04-30");
 });
 
+test("suggested dates follow the latest earlier bid, or the schedule without one", () => {
+  const bids = [{ term_number: 4, date: "2027-06-10" }, { term_number: 2, date: "2026-07-05" }];
+  assert.equal(suggestedDate({ ...chit, bids }, 1), "2026-01-31");
+  assert.equal(suggestedDate({ ...chit, bids }, 3), "2026-12-05");
+  assert.equal(suggestedDate({ ...chit, bids }, 6), "2028-04-10");
+});
+
 test("the summary does not count my winning installment as paid out of pocket", () => {
-  const bid = (term_number, amount_paid, is_mine = false) => ({ term_number, amount_paid, is_mine, net_in_hand_amount: 156000 });
+  const bid = (term_number, amount_paid, is_mine = false) => ({ term_number, amount_paid, is_mine, net_in_hand_amount: 156000, date: "2026-02-10" });
   const summary = chitSummary({ ...chit, bids: [bid(1, 9000), bid(3, 10000, true), bid(4, 10000)] });
   assert.equal(summary.paid, 19000);
   assert.equal(summary.saved, 1000);
   assert.equal(summary.received, 156000);
   assert.equal(summary.nextTerm, 2);
+  assert.equal(summary.nextDate, "2026-07-10");
 });
