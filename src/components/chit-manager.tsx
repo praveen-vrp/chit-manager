@@ -145,7 +145,7 @@ export default function ChitManager() {
               <progress max={item.chit.total_terms} value={item.recorded} aria-label="Terms recorded"/>
               <small>{item.recorded} of {item.chit.total_terms} terms recorded</small>
               <small>{item.nextDate ? `Term ${item.nextTerm}: ${displayDate(item.nextDate)}` : "All terms completed"}</small>
-              <span className="tag">{item.received === null ? "Not taken yet" : `Taken · received ${money(item.received)}`}</span>
+              <span className="tag">{!item.taken ? "Not taken yet" : item.received === null ? "Taken" : `Taken · received ${money(item.received)}`}</span>
             </button>
           </li>)}
         </ul>

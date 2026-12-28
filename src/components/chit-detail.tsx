@@ -1,6 +1,6 @@
 "use client";
 
-import { chitSummary, displayDate, money, suggestedDate, totalValue, type Bid, type Chit } from "../lib/model";
+import { chitSummary, displayDate, money, myBid, suggestedDate, totalValue, type Bid, type Chit } from "../lib/model";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return <div className="stat"><span>{label}</span><strong>{value}</strong></div>;
@@ -16,6 +16,8 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
 }) {
   const summary = chitSummary(chit);
   const bids = new Map(chit.bids.map((bid) => [bid.term_number, bid]));
+  const myTerm = myBid(chit)?.term_number ?? Infinity;
+  const optional = (value: number | null) => value === null ? "—" : money(value);
 
   return <>
     <button className="button secondary back" onClick={onBack}>← All chits</button>
@@ -35,7 +37,7 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
       <Stat label="Chit value" value={money(totalValue(chit))}/>
       <Stat label="You paid" value={money(summary.paid)}/>
       <Stat label="Discount earned" value={money(summary.saved)}/>
-      <Stat label="You received" value={summary.received === null ? "Not taken yet" : money(summary.received)}/>
+      <Stat label="You received" value={summary.taken ? optional(summary.received) : "Not taken yet"}/>
     </section>
 
     <section className="panel">
@@ -49,13 +51,14 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
             <div className="term-head">
               <strong>Term {term}</strong>
               <small>{displayDate(bid?.date ?? suggestedDate(chit, term))}</small>
-              {bid && <span className="tag">{bid.is_mine ? "You took it" : bid.taken_by}</span>}
+              {bid && (bid.is_mine || bid.taken_by) && <span className="tag">{bid.is_mine ? "You took it" : bid.taken_by}</span>}
               {next && <span className="tag">Next</span>}
             </div>
             {bid && <dl>
-              <div><dt>Discount</dt><dd>{money(bid.bid_discount)}</dd></div>
+              <div><dt>Discount</dt><dd>{optional(bid.bid_discount)}</dd></div>
               <div><dt>{bid.is_mine ? "Installment" : "You paid"}</dt><dd>{money(bid.amount_paid)}{bid.is_mine && " (from payout)"}</dd></div>
-              <div><dt>{bid.is_mine ? "You received" : "Winner received"}</dt><dd>{money(bid.net_in_hand_amount)}</dd></div>
+              {term > myTerm && <div><dt>Not-taken members paid</dt><dd>{optional(bid.non_taken_amount)}</dd></div>}
+              <div><dt>{bid.is_mine ? "You received" : "Winner received"}</dt><dd>{optional(bid.net_in_hand_amount)}</dd></div>
             </dl>}
             {!bid && term < summary.lastTerm && <p className="assumed">Not recorded · {money(chit.per_time_amount)} counted as paid</p>}
             <div className="term-actions">

@@ -39,7 +39,7 @@ async function transaction<T>(work: (client: PoolClient) => Promise<T>, mode = "
 
 const chitFields = "id::text AS id, title, agent_name, total_terms, per_time_amount, start_date::text AS start_date, interval_months";
 const bidFields = `id::text AS id, chit_id::text AS chit_id, term_number, date::text AS date, bid_discount,
-  amount_paid, net_in_hand_amount, taken_by, is_mine, custom_paid`;
+  amount_paid, non_taken_amount, net_in_hand_amount, taken_by, is_mine, custom_paid, custom_non_taken`;
 
 function initialize() {
   ready ??= transaction(async (client) => {
@@ -70,6 +70,10 @@ function initialize() {
         created_at timestamptz NOT NULL DEFAULT now(),
         updated_at timestamptz NOT NULL DEFAULT now()
       );
+      ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS non_taken_amount numeric(14, 2) CHECK (non_taken_amount >= 0);
+      ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS custom_non_taken numeric(14, 2) CHECK (custom_non_taken >= 0);
+      ALTER TABLE public.bids ALTER COLUMN bid_discount DROP NOT NULL;
+      ALTER TABLE public.bids ALTER COLUMN net_in_hand_amount DROP NOT NULL;
       CREATE UNIQUE INDEX IF NOT EXISTS chit_manager_bid_term_idx ON public.bids (chit_id, term_number);
       CREATE UNIQUE INDEX IF NOT EXISTS chit_manager_bid_mine_idx ON public.bids (chit_id) WHERE is_mine;
       ALTER TABLE public.chits ENABLE ROW LEVEL SECURITY;
@@ -78,6 +82,11 @@ function initialize() {
     // Fail early if same-named tables with a different shape already exist.
     await client.query(`SELECT ${chitFields}, created_at, updated_at FROM public.chits LIMIT 0`);
     await client.query(`SELECT ${bidFields}, created_at, updated_at FROM public.bids LIMIT 0`);
+    // Fill non_taken_amount for bids saved before the column existed.
+    const { rows } = await client.query<{ id: string }>(
+      "SELECT DISTINCT chit_id::text AS id FROM public.bids WHERE non_taken_amount IS NULL AND bid_discount IS NOT NULL",
+    );
+    for (const { id } of rows) await recalculate(client, id, await lockChit(client, id));
   }).catch((error) => {
     ready = undefined;
     throw error;
@@ -86,14 +95,20 @@ function initialize() {
 }
 
 type ChitRow = Omit<Chit, "per_time_amount" | "bids"> & { per_time_amount: string };
-type BidRow = Omit<Bid, "bid_discount" | "amount_paid" | "net_in_hand_amount" | "custom_paid"> & {
-  bid_discount: string; amount_paid: string; net_in_hand_amount: string; custom_paid: string | null;
-};
+type OptionalAmount = "bid_discount" | "non_taken_amount" | "net_in_hand_amount" | "custom_paid" | "custom_non_taken";
+type BidRow = Omit<Bid, "amount_paid" | OptionalAmount> & { amount_paid: string } & Record<OptionalAmount, string | null>;
+
+const optionalNumber = (value: string | null) => value === null ? null : Number(value);
 
 function toBid(row: BidRow): Bid {
   return {
-    ...row, bid_discount: Number(row.bid_discount), amount_paid: Number(row.amount_paid),
-    net_in_hand_amount: Number(row.net_in_hand_amount), custom_paid: row.custom_paid === null ? null : Number(row.custom_paid),
+    ...row,
+    amount_paid: Number(row.amount_paid),
+    bid_discount: optionalNumber(row.bid_discount),
+    non_taken_amount: optionalNumber(row.non_taken_amount),
+    net_in_hand_amount: optionalNumber(row.net_in_hand_amount),
+    custom_paid: optionalNumber(row.custom_paid),
+    custom_non_taken: optionalNumber(row.custom_non_taken),
   };
 }
 
@@ -127,17 +142,18 @@ async function recalculate(client: PoolClient, chitId: string, chit: ChitTerms) 
       throw new HttpError(409, `This chit has only ${chit.total_terms} terms, but term ${bid.term_number} has a bid.`);
     }
     const limit = maxDiscount(chit, bid.term_number);
-    if (bid.bid_discount > limit) {
+    if (bid.bid_discount !== null && bid.bid_discount > limit) {
       throw new HttpError(409, `The discount for term ${bid.term_number} cannot be more than ${money(limit)}.`);
     }
-    const amounts = bidAmounts(chit, bid.term_number, bid.bid_discount, {
-      isMine: bid.is_mine, tookEarlier: myTerm !== undefined && myTerm < bid.term_number,
-    });
+    const tookEarlier = myTerm !== undefined && myTerm < bid.term_number;
+    const amounts = bidAmounts(chit, bid.term_number, bid.bid_discount, { isMine: bid.is_mine, tookEarlier });
     const paid = bid.custom_paid ?? amounts.payable;
-    if (paid !== bid.amount_paid || amounts.netInHand !== bid.net_in_hand_amount) {
+    const nonTaken = tookEarlier ? bid.custom_non_taken ?? amounts.nonTaken : bid.is_mine ? amounts.nonTaken : paid;
+    if (paid !== bid.amount_paid || nonTaken !== bid.non_taken_amount || amounts.netInHand !== bid.net_in_hand_amount) {
       await client.query(
-        "UPDATE public.bids SET amount_paid = $2, net_in_hand_amount = $3, updated_at = now() WHERE id = $1",
-        [bid.id, paid, amounts.netInHand],
+        `UPDATE public.bids SET amount_paid = $2, non_taken_amount = $3, net_in_hand_amount = $4, updated_at = now()
+         WHERE id = $1`,
+        [bid.id, paid, nonTaken, amounts.netInHand],
       );
     }
   }
@@ -195,7 +211,7 @@ async function checkSlot(client: PoolClient, chitId: string, input: BidInput, bi
 }
 
 function bidValues(input: BidInput) {
-  return [input.term_number, input.date, input.bid_discount, input.taken_by, input.is_mine, input.custom_paid];
+  return [input.term_number, input.date, input.bid_discount, input.taken_by, input.is_mine, input.custom_paid, input.custom_non_taken];
 }
 
 export async function addBid(chitId: string, input: BidInput) {
@@ -205,8 +221,8 @@ export async function addBid(chitId: string, input: BidInput) {
     await checkSlot(client, chitId, input, null);
     // Placeholder amounts are filled in by recalculate within this transaction.
     await client.query(
-      `INSERT INTO public.bids (chit_id, term_number, date, bid_discount, taken_by, is_mine, custom_paid, amount_paid, net_in_hand_amount)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 0, 0)`,
+      `INSERT INTO public.bids (chit_id, term_number, date, bid_discount, taken_by, is_mine, custom_paid, custom_non_taken, amount_paid)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0)`,
       [chitId, ...bidValues(input)],
     );
     await recalculate(client, chitId, chit);
@@ -227,7 +243,7 @@ export async function updateBid(id: string, input: BidInput) {
     await checkSlot(client, chitId, input, id);
     await client.query(
       `UPDATE public.bids SET term_number = $2, date = $3, bid_discount = $4, taken_by = $5, is_mine = $6,
-         custom_paid = $7, updated_at = now() WHERE id = $1`,
+         custom_paid = $7, custom_non_taken = $8, updated_at = now() WHERE id = $1`,
       [id, ...bidValues(input)],
     );
     await recalculate(client, chitId, chit);

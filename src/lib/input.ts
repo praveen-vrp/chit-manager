@@ -30,6 +30,10 @@ function day(value: unknown, field: string) {
   throw new HttpError(400, `${field} must be a valid date.`);
 }
 
+function optionalAmount(value: unknown, field: string) {
+  return value === null || value === undefined || value === "" ? null : amount(value, field);
+}
+
 export function recordId(value: unknown) {
   if (typeof value !== "string" || !/^[1-9]\d{0,17}$/.test(value)) throw new HttpError(400, "Choose a valid record.");
   return value;
@@ -50,13 +54,17 @@ export function chitInput(body: Record<string, unknown>) {
 
 export function bidInput(body: Record<string, unknown>) {
   if (typeof body.is_mine !== "boolean") throw new HttpError(400, "Say whether you took this chit.");
-  const custom = body.custom_paid;
+  const takenBy = body.taken_by ?? "";
+  if (typeof takenBy !== "string" || takenBy.trim().length > 80) {
+    throw new HttpError(400, "Taken by must be at most 80 characters.");
+  }
   return {
     term_number: integer(body.term_number, "Term", 1, 200),
     date: day(body.date, "Bid date"),
-    bid_discount: amount(body.bid_discount, "Bid discount"),
-    taken_by: label(body.taken_by, "Taken by"),
+    bid_discount: optionalAmount(body.bid_discount, "Bid discount"),
+    taken_by: takenBy.trim(),
     is_mine: body.is_mine,
-    custom_paid: body.is_mine || custom === null || custom === undefined ? null : amount(custom, "Amount paid"),
+    custom_paid: body.is_mine ? null : optionalAmount(body.custom_paid, "Amount paid"),
+    custom_non_taken: body.is_mine ? null : optionalAmount(body.custom_non_taken, "Amount paid by others"),
   };
 }

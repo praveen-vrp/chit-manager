@@ -36,6 +36,18 @@ test("bids are priced by the server and repriced when my winning term changes", 
     bids = find((await request("bids", 201, "POST", mine)).result).bids;
     assert.deepEqual(bids.map((bid) => bid.amount_paid), [10000, 10000], "After taking the chit I pay the full amount.");
     await request("bids", 409, "POST", { ...mine, term_number: 5 });
+    assert.equal(bids[1].non_taken_amount, 8000, "Others still get the discount on terms after mine.");
+
+    bids = find((await request("bids", 200, "PATCH", { ...entry, id: bids[1].id, custom_non_taken: "7900" })).result).bids;
+    assert.deepEqual([bids[1].amount_paid, bids[1].non_taken_amount], [10000, 7900]);
+
+    const blank = { chit_id: chit.id, term_number: 4, date: "2027-07-15", bid_discount: "", taken_by: "", is_mine: false };
+    const added = find((await request("bids", 201, "POST", blank)).result).bids[2];
+    assert.deepEqual(
+      [added.bid_discount, added.taken_by, added.amount_paid, added.non_taken_amount, added.net_in_hand_amount],
+      [null, "", 10000, null, null],
+    );
+    await request("bids", 200, "DELETE", { id: added.id });
 
     await request("chits", 409, "PATCH", { ...input, id: chit.id, total_terms: 2 });
     bids = find((await request("bids", 200, "DELETE", { id: bids[0].id })).result).bids;

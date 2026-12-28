@@ -6,7 +6,8 @@ const chit = { total_terms: 20, per_time_amount: 10000, start_date: "2026-01-31"
 const open = { isMine: false, tookEarlier: false };
 
 test("the discount is split only among members who have not taken the chit", () => {
-  assert.deepEqual(bidAmounts(chit, 3, 34000, open), { members: 17, share: 2000, payable: 8000, netInHand: 156000 });
+  assert.deepEqual(bidAmounts(chit, 3, 34000, open), { members: 17, share: 2000, payable: 8000, nonTaken: 8000, netInHand: 156000 });
+  assert.deepEqual(bidAmounts(chit, 3, null, open), { members: 17, share: 0, payable: 10000, nonTaken: null, netInHand: null });
   assert.equal(bidAmounts(chit, 3, 34000, { isMine: true, tookEarlier: false }).payable, 10000);
   assert.equal(bidAmounts(chit, 3, 34000, { isMine: false, tookEarlier: true }).payable, 10000);
 });

@@ -27,6 +27,8 @@ With `T` total terms and `P` amount per term, the chit value is `T × P`. Each t
 
 The winner's net in hand is `T × P − D − P`: their own installment is taken from the payout. The last term has nobody left to share with, so its discount is `0`. Shares are rounded down to the paisa; if the agent collects a rounded figure, enter it as the actual amount paid.
 
+For terms after you took the chit, the bid form also takes the amount paid by members who have not taken it, stored separately from your own full payment. Bid discount and **Taken by** are optional. Without a discount you are counted as paying `P`, and the winner's net in hand stays blank.
+
 Example: 20 terms of ₹10,000 and a ₹34,000 discount in term 3. The 17 remaining members pay ₹8,000 each and the winner receives ₹1,56,000.
 
 Mark **I am taking this chit** on your winning term. All stored amounts for that chit are recalculated whenever a bid or the chit changes, so later terms switch to the full amount automatically.
@@ -38,7 +40,7 @@ An unrecorded term before the latest recorded bid counts as paid in full (`P`) i
 Both tables are created if missing, with Row-Level Security enabled and no browser-access policies.
 
 - `public.chits`: `id`, `title`, `agent_name`, `total_terms`, `per_time_amount`, `start_date`, `interval_months`, `created_at`, `updated_at`.
-- `public.bids`: `id`, `chit_id`, `term_number`, `date`, `bid_discount`, `amount_paid`, `net_in_hand_amount`, `taken_by`, `is_mine`, `custom_paid`, `created_at`, `updated_at`. Deleting a chit deletes its bids.
+- `public.bids`: `id`, `chit_id`, `term_number`, `date`, `bid_discount`, `amount_paid`, `non_taken_amount`, `net_in_hand_amount`, `taken_by`, `is_mine`, `custom_paid`, `custom_non_taken`, `created_at`, `updated_at`. Deleting a chit deletes its bids.
 
 ## Checks
 

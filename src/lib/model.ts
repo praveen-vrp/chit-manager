@@ -3,12 +3,15 @@ export type Bid = {
   chit_id: string;
   term_number: number;
   date: string;
-  bid_discount: number;
+  bid_discount: number | null;
   amount_paid: number;
-  net_in_hand_amount: number;
+  /** What members who have not taken the chit paid; unknown without a discount once I have taken it. */
+  non_taken_amount: number | null;
+  net_in_hand_amount: number | null;
   taken_by: string;
   is_mine: boolean;
   custom_paid: number | null;
+  custom_non_taken: number | null;
 };
 
 export type ChitTerms = {
@@ -67,15 +70,16 @@ export function maxDiscount(chit: ChitTerms, term: number) {
 
 export type BidStatus = { isMine: boolean; tookEarlier: boolean };
 
-export function bidAmounts(chit: ChitTerms, term: number, discount: number, { isMine, tookEarlier }: BidStatus) {
+export function bidAmounts(chit: ChitTerms, term: number, discount: number | null, { isMine, tookEarlier }: BidStatus) {
   const per = paise(chit.per_time_amount);
   const members = sharers(chit, term);
-  const share = members > 0 ? Math.floor(paise(discount) / members) : 0;
+  const share = members > 0 ? Math.floor(paise(discount ?? 0) / members) : 0;
   return {
     members,
     share: share / 100,
     payable: (isMine || tookEarlier ? per : per - share) / 100,
-    netInHand: (per * chit.total_terms - paise(discount) - per) / 100,
+    nonTaken: discount === null ? null : (per - share) / 100,
+    netInHand: discount === null ? null : (per * chit.total_terms - paise(discount) - per) / 100,
   };
 }
 
@@ -103,7 +107,8 @@ export function chitSummary(chit: Chit) {
     nextDate: next === null ? null : suggestedDate(chit, next),
     paid: paid / 100,
     saved: saved / 100,
-    received: mine ? mine.net_in_hand_amount : null,
+    taken: !!mine,
+    received: mine?.net_in_hand_amount ?? null,
   };
 }
 
