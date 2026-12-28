@@ -1,0 +1,101 @@
+export type Bid = {
+  id: string;
+  chit_id: string;
+  term_number: number;
+  date: string;
+  bid_discount: number;
+  amount_paid: number;
+  net_in_hand_amount: number;
+  taken_by: string;
+  is_mine: boolean;
+  custom_paid: number | null;
+};
+
+export type ChitTerms = {
+  total_terms: number;
+  per_time_amount: number;
+  start_date: string;
+  interval_months: number;
+};
+
+export type Chit = ChitTerms & {
+  id: string;
+  title: string;
+  agent_name: string;
+  bids: Bid[];
+};
+
+const paise = (rupees: number) => Math.round(rupees * 100);
+
+export function totalValue(chit: ChitTerms) {
+  return paise(chit.per_time_amount) * chit.total_terms / 100;
+}
+
+/** Calendar date of a term, clamped to the end of shorter months. */
+export function termDate(chit: ChitTerms, term: number) {
+  const [year, month, day] = chit.start_date.split("-").map(Number);
+  const target = month - 1 + (term - 1) * chit.interval_months;
+  const lastDay = new Date(Date.UTC(year, target + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, target, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+/** Members who share the discount: everyone except earlier winners and this term's bidder. */
+export function sharers(chit: ChitTerms, term: number) {
+  return chit.total_terms - term;
+}
+
+/** No sharer can be discounted below zero, and the winner's payout cannot go negative. */
+export function maxDiscount(chit: ChitTerms, term: number) {
+  return paise(chit.per_time_amount) * Math.min(sharers(chit, term), chit.total_terms - 1) / 100;
+}
+
+export type BidStatus = { isMine: boolean; tookEarlier: boolean };
+
+export function bidAmounts(chit: ChitTerms, term: number, discount: number, { isMine, tookEarlier }: BidStatus) {
+  const per = paise(chit.per_time_amount);
+  const members = sharers(chit, term);
+  const share = members > 0 ? Math.floor(paise(discount) / members) : 0;
+  return {
+    members,
+    share: share / 100,
+    payable: (isMine || tookEarlier ? per : per - share) / 100,
+    netInHand: (per * chit.total_terms - paise(discount) - per) / 100,
+  };
+}
+
+export function myBid(chit: Chit) {
+  return chit.bids.find((bid) => bid.is_mine);
+}
+
+export function chitSummary(chit: Chit) {
+  const mine = myBid(chit);
+  const recorded = new Set(chit.bids.map((bid) => bid.term_number));
+  let next = 1;
+  while (recorded.has(next)) next += 1;
+  let paid = 0;
+  let saved = 0;
+  for (const bid of chit.bids) {
+    // My winning term's installment is taken out of the payout, not paid separately.
+    if (bid.is_mine) continue;
+    paid += paise(bid.amount_paid);
+    saved += paise(chit.per_time_amount) - paise(bid.amount_paid);
+  }
+  return {
+    recorded: chit.bids.length,
+    nextTerm: next <= chit.total_terms ? next : null,
+    nextDate: next <= chit.total_terms ? termDate(chit, next) : null,
+    paid: paid / 100,
+    saved: saved / 100,
+    received: mine ? mine.net_in_hand_amount : null,
+  };
+}
+
+const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+export function money(value: number) {
+  return currency.format(value);
+}
+
+export function displayDate(date: string) {
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+    .format(new Date(`${date}T00:00:00Z`));
+}

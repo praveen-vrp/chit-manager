@@ -1,0 +1,71 @@
+"use client";
+
+import { chitSummary, displayDate, money, termDate, totalValue, type Bid, type Chit } from "../lib/model";
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return <div className="stat"><span>{label}</span><strong>{value}</strong></div>;
+}
+
+export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid }: {
+  chit: Chit;
+  onBack: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onBid: (term: number) => void;
+  onDeleteBid: (bid: Bid) => void;
+}) {
+  const summary = chitSummary(chit);
+  const bids = new Map(chit.bids.map((bid) => [bid.term_number, bid]));
+
+  return <>
+    <button className="button secondary back" onClick={onBack}>← All chits</button>
+    <header className="page-head">
+      <div>
+        <p className="eyebrow">{chit.agent_name}</p>
+        <h1>{chit.title}</h1>
+        <p>{chit.total_terms} terms × {money(chit.per_time_amount)}, every {chit.interval_months} {chit.interval_months === 1 ? "month" : "months"} from {displayDate(chit.start_date)}</p>
+      </div>
+      <div className="page-actions">
+        <button className="button secondary" onClick={onEdit}>Edit</button>
+        <button className="button danger" onClick={onDelete}>Delete</button>
+      </div>
+    </header>
+
+    <section className="stats" aria-label="Chit summary">
+      <Stat label="Chit value" value={money(totalValue(chit))}/>
+      <Stat label="You paid" value={money(summary.paid)}/>
+      <Stat label="Discount earned" value={money(summary.saved)}/>
+      <Stat label="You received" value={summary.received === null ? "Not taken yet" : money(summary.received)}/>
+    </section>
+
+    <section className="panel">
+      <h2>Terms</h2>
+      <ul className="terms">
+        {Array.from({ length: chit.total_terms }, (_, index) => {
+          const term = index + 1;
+          const bid = bids.get(term);
+          const next = term === summary.nextTerm;
+          return <li key={term} className={bid?.is_mine ? "mine" : next ? "next" : undefined}>
+            <div className="term-head">
+              <strong>Term {term}</strong>
+              <small>{displayDate(bid?.date ?? termDate(chit, term))}</small>
+              {bid && <span className="tag">{bid.is_mine ? "You took it" : bid.taken_by}</span>}
+              {next && <span className="tag">Next</span>}
+            </div>
+            {bid && <dl>
+              <div><dt>Discount</dt><dd>{money(bid.bid_discount)}</dd></div>
+              <div><dt>{bid.is_mine ? "Installment" : "You paid"}</dt><dd>{money(bid.amount_paid)}{bid.is_mine && " (from payout)"}</dd></div>
+              <div><dt>{bid.is_mine ? "You received" : "Winner received"}</dt><dd>{money(bid.net_in_hand_amount)}</dd></div>
+            </dl>}
+            <div className="term-actions">
+              <button className={`button ${next ? "primary" : "secondary"}`} aria-label={`${bid ? "Edit" : "Record"} bid for term ${term}`} onClick={() => onBid(term)}>
+                {bid ? "Edit" : "Record bid"}
+              </button>
+              {bid && <button className="button danger" aria-label={`Delete bid for term ${term}`} onClick={() => onDeleteBid(bid)}>Delete</button>}
+            </div>
+          </li>;
+        })}
+      </ul>
+    </section>
+  </>;
+}
