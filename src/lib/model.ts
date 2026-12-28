@@ -85,10 +85,10 @@ export function myBid(chit: Chit) {
 
 export function chitSummary(chit: Chit) {
   const mine = myBid(chit);
-  const recorded = new Set(chit.bids.map((bid) => bid.term_number));
-  let next = 1;
-  while (recorded.has(next)) next += 1;
-  let paid = 0;
+  const lastTerm = Math.max(0, ...chit.bids.map((bid) => bid.term_number));
+  const next = lastTerm < chit.total_terms ? lastTerm + 1 : null;
+  // Unrecorded terms before the latest bid count as paid in full.
+  let paid = paise(chit.per_time_amount) * (lastTerm - chit.bids.length);
   let saved = 0;
   for (const bid of chit.bids) {
     // My winning term's installment is taken out of the payout, not paid separately.
@@ -98,8 +98,9 @@ export function chitSummary(chit: Chit) {
   }
   return {
     recorded: chit.bids.length,
-    nextTerm: next <= chit.total_terms ? next : null,
-    nextDate: next <= chit.total_terms ? suggestedDate(chit, next) : null,
+    lastTerm,
+    nextTerm: next,
+    nextDate: next === null ? null : suggestedDate(chit, next),
     paid: paid / 100,
     saved: saved / 100,
     received: mine ? mine.net_in_hand_amount : null,

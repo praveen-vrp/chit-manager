@@ -33,6 +33,8 @@ Mark **I am taking this chit** on your winning term. All stored amounts for that
 
 ## Data
 
+An unrecorded term before the latest recorded bid counts as paid in full (`P`) in your totals, with no discount earned. The next term is the one after the latest bid. Record your own winning term even if it is in the past, so it is not counted as an ordinary payment.
+
 Both tables are created if missing, with Row-Level Security enabled and no browser-access policies.
 
 - `public.chits`: `id`, `title`, `agent_name`, `total_terms`, `per_time_amount`, `start_date`, `interval_months`, `created_at`, `updated_at`.

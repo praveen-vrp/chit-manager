@@ -57,6 +57,7 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
               <div><dt>{bid.is_mine ? "Installment" : "You paid"}</dt><dd>{money(bid.amount_paid)}{bid.is_mine && " (from payout)"}</dd></div>
               <div><dt>{bid.is_mine ? "You received" : "Winner received"}</dt><dd>{money(bid.net_in_hand_amount)}</dd></div>
             </dl>}
+            {!bid && term < summary.lastTerm && <p className="assumed">Not recorded · {money(chit.per_time_amount)} counted as paid</p>}
             <div className="term-actions">
               <button className={`button ${next ? "primary" : "secondary"}`} aria-label={`${bid ? "Edit" : "Record"} bid for term ${term}`} onClick={() => onBid(term)}>
                 {bid ? "Edit" : "Record bid"}

@@ -35,9 +35,9 @@ test("suggested dates follow the latest earlier bid, or the schedule without one
 test("the summary does not count my winning installment as paid out of pocket", () => {
   const bid = (term_number, amount_paid, is_mine = false) => ({ term_number, amount_paid, is_mine, net_in_hand_amount: 156000, date: "2026-02-10" });
   const summary = chitSummary({ ...chit, bids: [bid(1, 9000), bid(3, 10000, true), bid(4, 10000)] });
-  assert.equal(summary.paid, 19000);
+  assert.equal(summary.paid, 29000, "Unrecorded term 2 counts as paid in full.");
   assert.equal(summary.saved, 1000);
   assert.equal(summary.received, 156000);
-  assert.equal(summary.nextTerm, 2);
+  assert.equal(summary.nextTerm, 5);
   assert.equal(summary.nextDate, "2026-07-10");
 });
