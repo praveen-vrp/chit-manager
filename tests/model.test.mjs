@@ -52,6 +52,9 @@ test("interest values grow payments monthly and treat the next term as free when
   assert.equal(open.inHand, 2500);
   const grown = chitValue({ ...small, bids: [bid] }, 10, null);
   assert.equal(grown.valueNow, Math.round(1000 * 1.1 ** (31 / 30.4375) * 100) / 100);
+  assert.equal(open.receivedEnd, 2500, "Next term payout of 2500 at 0% interest.");
+  const compounded = chitValue({ ...small, bids: [bid] }, 0, 500, 10);
+  assert.equal(compounded.receivedEnd, Math.round(2500 * 1.1 ** (28 / 30.4375) * 100) / 100);
   const taken = chitValue({ ...small, bids: [bid, { ...bid, term_number: 2, date: "2026-02-01", is_mine: true }] }, 0, null);
   assert.equal(taken.valueEnd, 2000, "Upcoming term is a full installment once taken.");
 });

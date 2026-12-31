@@ -19,12 +19,16 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
   const bids = new Map(chit.bids.map((bid) => [bid.term_number, bid]));
   const myTerm = myBid(chit)?.term_number ?? Infinity;
   const [rate, setRate] = useState("2.00");
+  const [receivedRate, setReceivedRate] = useState("2.00");
   const [discount, setDiscount] = useState("");
   const rateNumber = Number(rate);
   const discountNumber = discount.trim() === "" ? null : Number(discount);
   const validRate = rate.trim() !== "" && Number.isFinite(rateNumber) && rateNumber >= 0;
   const validDiscount = discountNumber === null || (Number.isFinite(discountNumber) && discountNumber >= 0 && discountNumber <= totalValue(chit));
-  const value = validRate ? chitValue(chit, rateNumber, validDiscount ? discountNumber : null) : null;
+  const validReceivedRate = receivedRate.trim() !== "" && Number.isFinite(Number(receivedRate)) && Number(receivedRate) >= 0;
+  const value = validRate || validReceivedRate
+    ? chitValue(chit, validRate ? rateNumber : 0, validDiscount ? discountNumber : null, validReceivedRate ? Number(receivedRate) : 0)
+    : null;
   const optional = (value: number | null) => value === null ? "—" : money(value);
 
   return <>
@@ -50,20 +54,35 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
 
     <section className="panel value-panel" aria-label="Value with interest">
       <h2>Value with interest</h2>
-      <div className="value-inputs">
+      <div className="value-group">
+        <h3>On the money you pay</h3>
         <label>Interest rate per month (%)
           <input inputMode="decimal" value={rate} onChange={(event) => setRate(event.target.value)} aria-invalid={!validRate}/>
+          <small>Interest you earn on each installment you pay, from its date.</small>
         </label>
-        {!summary.taken && summary.nextTerm !== null && <label>Upcoming bid discount, if you take term {summary.nextTerm} (₹)
-          <input inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} aria-invalid={!validDiscount}/>
-        </label>}
+        {value && validRate ? <div className="value-stats">
+          <Stat label={`Value now (to ${displayDate(value.nowDate)})`} value={money(value.valueNow)}/>
+          <Stat label={`Value at the end (${displayDate(value.endDate)})`} value={money(value.valueEnd)}/>
+        </div> : <p className="assumed">Enter a valid interest rate.</p>}
+        <p className="assumed">{summary.taken ? "Upcoming terms count as full installments." : "The next term counts as yours with ₹0 paid; later terms are full installments."}</p>
       </div>
-      {value ? <div className="value-stats">
-        <Stat label={`Value now (to ${displayDate(value.nowDate)})`} value={money(value.valueNow)}/>
-        {!summary.taken && summary.nextTerm !== null && <Stat label="In hand if you take next" value={value.inHand === null ? "—" : money(value.inHand)}/>}
-        <Stat label={`Value at the end (${displayDate(value.endDate)})`} value={money(value.valueEnd)}/>
-      </div> : <p className="assumed">Enter a valid interest rate.</p>}
-      <p className="assumed">Your payments grown monthly at this rate.{summary.taken ? " Upcoming terms count as full installments." : " The next term is counted as yours with ₹0 paid; later terms are full installments."}</p>
+      <div className="value-group">
+        <h3>On the money you receive</h3>
+        <div className="value-inputs">
+          <label>Interest rate per month (%)
+            <input inputMode="decimal" value={receivedRate} onChange={(event) => setReceivedRate(event.target.value)} aria-invalid={!validReceivedRate}/>
+            <small>Interest you earn on the chit amount you get, from the day you get it.</small>
+          </label>
+          {!summary.taken && summary.nextTerm !== null && <label>Upcoming bid discount for term {summary.nextTerm} (₹)
+            <input inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} aria-invalid={!validDiscount}/>
+            <small>If you take the next term, you get the chit value minus this discount.</small>
+          </label>}
+        </div>
+        {value && validReceivedRate ? <div className="value-stats">
+          <Stat label={summary.taken ? "Amount you received" : "In hand if you take next"} value={value.payout === null ? "—" : money(value.payout)}/>
+          <Stat label={`Value at the end (${displayDate(value.endDate)})`} value={value.receivedEnd === null ? "—" : money(value.receivedEnd)}/>
+        </div> : <p className="assumed">Enter a valid interest rate.</p>}
+      </div>
     </section>
 
     <section className="panel">

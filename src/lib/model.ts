@@ -124,7 +124,7 @@ function grow(amount: number, from: string, to: string, rate: number) {
  * "Now" runs to the upcoming term (or the last term once the chit is over); "end" runs to the last term,
  * assuming full installments for upcoming terms, or, if not taken yet, that the next term is mine and costs nothing.
  */
-export function chitValue(chit: Chit, rate: number, nextDiscount: number | null) {
+export function chitValue(chit: Chit, rate: number, nextDiscount: number | null, receivedRate = rate) {
   const summary = chitSummary(chit);
   const lastDate = suggestedDate(chit, chit.total_terms);
   const nowDate = summary.nextDate ?? lastDate;
@@ -142,7 +142,11 @@ export function chitValue(chit: Chit, rate: number, nextDiscount: number | null)
     end += grow(amount, date, lastDate, rate);
   }
   const inHand = summary.nextTerm !== null && !summary.taken && nextDiscount !== null ? totalValue(chit) - nextDiscount : null;
-  return { valueNow: Math.round(now * 100) / 100, valueEnd: Math.round(end * 100) / 100, inHand, nowDate, endDate: lastDate };
+  const mine = myBid(chit);
+  const payout = mine ? mine.net_in_hand_amount : inHand;
+  const payoutDate = mine ? mine.date : summary.nextDate;
+  const receivedEnd = payout !== null && payoutDate !== null ? Math.round(grow(payout, payoutDate, lastDate, receivedRate) * 100) / 100 : null;
+  return { payout, payoutDate, receivedEnd, valueNow: Math.round(now * 100) / 100, valueEnd: Math.round(end * 100) / 100, inHand, nowDate, endDate: lastDate };
 }
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });

@@ -106,3 +106,5 @@ p.preview { display: block; }
 .value-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .8rem; }
 .value-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: .65rem; margin: 1rem 0 .5rem; }
 .value-stats .stat span { color: var(--muted, #5d6b60); }
+.value-group { margin-top: 1rem; }
+.value-group h3 { margin: 0 0 .5rem; font-size: 1rem; }
