@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bidAmounts, chitSummary, maxDiscount, suggestedDate, termDate } from "../src/lib/model.ts";
+import { bidAmounts, chitSummary, chitValue, maxDiscount, suggestedDate, termDate } from "../src/lib/model.ts";
 
 const chit = { total_terms: 20, per_time_amount: 10000, start_date: "2026-01-31", interval_months: 5 };
 const open = { isMine: false, tookEarlier: false };
@@ -41,4 +41,17 @@ test("the summary does not count my winning installment as paid out of pocket", 
   assert.equal(summary.received, 156000);
   assert.equal(summary.nextTerm, 5);
   assert.equal(summary.nextDate, "2026-07-10");
+});
+
+test("interest values grow payments monthly and treat the next term as free when not taken", () => {
+  const small = { total_terms: 3, per_time_amount: 1000, start_date: "2026-01-01", interval_months: 1 };
+  const bid = { term_number: 1, date: "2026-01-01", amount_paid: 1000, is_mine: false, net_in_hand_amount: null };
+  const open = chitValue({ ...small, bids: [bid] }, 0, 500);
+  assert.equal(open.valueNow, 1000);
+  assert.equal(open.valueEnd, 2000, "Term 2 is mine and free; term 3 is a full payment.");
+  assert.equal(open.inHand, 2500);
+  const grown = chitValue({ ...small, bids: [bid] }, 10, null);
+  assert.equal(grown.valueNow, Math.round(1000 * 1.1 ** (31 / 30.4375) * 100) / 100);
+  const taken = chitValue({ ...small, bids: [bid, { ...bid, term_number: 2, date: "2026-02-01", is_mine: true }] }, 0, null);
+  assert.equal(taken.valueEnd, 2000, "Upcoming term is a full installment once taken.");
 });

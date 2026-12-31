@@ -112,6 +112,39 @@ export function chitSummary(chit: Chit) {
   };
 }
 
+const DAYS_PER_MONTH = 30.4375;
+
+function grow(amount: number, from: string, to: string, rate: number) {
+  const months = Math.max(0, (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000 / DAYS_PER_MONTH);
+  return amount * (1 + rate / 100) ** months;
+}
+
+/**
+ * Payments grown at a monthly interest rate (percent).
+ * "Now" runs to the upcoming term (or the last term once the chit is over); "end" runs to the last term,
+ * assuming full installments for upcoming terms, or, if not taken yet, that the next term is mine and costs nothing.
+ */
+export function chitValue(chit: Chit, rate: number, nextDiscount: number | null) {
+  const summary = chitSummary(chit);
+  const lastDate = suggestedDate(chit, chit.total_terms);
+  const nowDate = summary.nextDate ?? lastDate;
+  const per = chit.per_time_amount;
+  const bids = new Map(chit.bids.map((bid) => [bid.term_number, bid]));
+  let now = 0;
+  let end = 0;
+  for (let term = 1; term <= chit.total_terms; term++) {
+    const bid = bids.get(term);
+    const recorded = term <= summary.lastTerm;
+    const date = bid?.date ?? suggestedDate(chit, term);
+    const mineNext = !summary.taken && term === summary.nextTerm;
+    const amount = bid ? (bid.is_mine ? 0 : bid.amount_paid) : mineNext ? 0 : per;
+    if (recorded) now += grow(amount, date, nowDate, rate);
+    end += grow(amount, date, lastDate, rate);
+  }
+  const inHand = summary.nextTerm !== null && !summary.taken && nextDiscount !== null ? totalValue(chit) - nextDiscount : null;
+  return { valueNow: Math.round(now * 100) / 100, valueEnd: Math.round(end * 100) / 100, inHand, nowDate, endDate: lastDate };
+}
+
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 export function money(value: number) {
   return currency.format(value);
