@@ -101,7 +101,7 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
             </div>
             {bid && <dl>
               <div><dt>Discount</dt><dd>{optional(bid.bid_discount)}</dd></div>
-              <div><dt>{bid.is_mine ? "Installment" : "You paid"}</dt><dd>{money(bid.amount_paid)}{bid.is_mine && " (from payout)"}</dd></div>
+              <div><dt>You paid</dt><dd>{money(bid.amount_paid)}</dd></div>
               {term > myTerm && <div><dt>Not-taken members paid</dt><dd>{optional(bid.non_taken_amount)}</dd></div>}
               <div><dt>{bid.is_mine ? "You received" : "Winner received"}</dt><dd>{optional(bid.net_in_hand_amount)}</dd></div>
             </dl>}

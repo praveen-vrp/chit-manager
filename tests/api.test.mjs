@@ -29,12 +29,13 @@ test("bids are priced by the server and repriced when my winning term changes", 
     const entry = { chit_id: chit.id, term_number: 3, date: "2027-01-15", bid_discount: "34000", taken_by: "Sample member", is_mine: false, custom_paid: null };
     let bids = find((await request("bids", 201, "POST", entry)).result).bids;
     assert.equal(bids[0].amount_paid, 8000);
-    assert.equal(bids[0].net_in_hand_amount, 156000);
+    assert.equal(bids[0].net_in_hand_amount, 166000);
     await request("bids", 409, "POST", entry);
 
     const mine = { ...entry, term_number: 2, bid_discount: "18000", taken_by: "Me", is_mine: true };
     bids = find((await request("bids", 201, "POST", mine)).result).bids;
-    assert.deepEqual(bids.map((bid) => bid.amount_paid), [10000, 10000], "After taking the chit I pay the full amount.");
+    assert.deepEqual(bids.map((bid) => bid.amount_paid), [0, 10000], "I pay nothing in my winning term and the full amount afterwards.");
+    assert.equal(bids[0].net_in_hand_amount, 182000, "My payout is the chit value minus the discount.");
     await request("bids", 409, "POST", { ...mine, term_number: 5 });
     assert.equal(bids[1].non_taken_amount, 8000, "Others still get the discount on terms after mine.");
 

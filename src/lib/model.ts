@@ -77,9 +77,9 @@ export function bidAmounts(chit: ChitTerms, term: number, discount: number | nul
   return {
     members,
     share: share / 100,
-    payable: (isMine || tookEarlier ? per : per - share) / 100,
+    payable: (isMine ? 0 : tookEarlier ? per : per - share) / 100,
     nonTaken: discount === null ? null : (per - share) / 100,
-    netInHand: discount === null ? null : (per * chit.total_terms - paise(discount) - per) / 100,
+    netInHand: discount === null ? null : (per * chit.total_terms - paise(discount)) / 100,
   };
 }
 
@@ -95,7 +95,7 @@ export function chitSummary(chit: Chit) {
   let paid = paise(chit.per_time_amount) * (lastTerm - chit.bids.length);
   let saved = 0;
   for (const bid of chit.bids) {
-    // My winning term's installment is taken out of the payout, not paid separately.
+    // I pay nothing in my winning term and it earns no discount.
     if (bid.is_mine) continue;
     paid += paise(bid.amount_paid);
     saved += paise(chit.per_time_amount) - paise(bid.amount_paid);

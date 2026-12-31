@@ -82,9 +82,12 @@ function initialize() {
     // Fail early if same-named tables with a different shape already exist.
     await client.query(`SELECT ${chitFields}, created_at, updated_at FROM public.chits LIMIT 0`);
     await client.query(`SELECT ${bidFields}, created_at, updated_at FROM public.bids LIMIT 0`);
-    // Fill non_taken_amount for bids saved before the column existed.
+    // Recalculate bids saved before non_taken_amount existed or under the old "winner pays an installment" rule.
     const { rows } = await client.query<{ id: string }>(
-      "SELECT DISTINCT chit_id::text AS id FROM public.bids WHERE non_taken_amount IS NULL AND bid_discount IS NOT NULL",
+      `SELECT DISTINCT b.chit_id::text AS id FROM public.bids b JOIN public.chits c ON c.id = b.chit_id
+       WHERE (b.non_taken_amount IS NULL AND b.bid_discount IS NOT NULL)
+          OR (b.is_mine AND b.amount_paid <> 0)
+          OR (b.bid_discount IS NOT NULL AND b.net_in_hand_amount IS DISTINCT FROM c.total_terms * c.per_time_amount - b.bid_discount)`,
     );
     for (const { id } of rows) await recalculate(client, id, await lockChit(client, id));
   }).catch((error) => {
