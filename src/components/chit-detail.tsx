@@ -66,7 +66,7 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
           <Stat label={`Value at the end (${displayDate(value.endDate)})`} value={money(value.valueEnd)}/>
           <Stat label="Total you will have paid at the end" value={money(value.totalPaid)}/>
         </div> : <p className="assumed">Enter a valid interest rate.</p>}
-        <p className="assumed">{summary.taken ? "Upcoming terms count as full installments." : "The next term counts as yours with ₹0 paid; later terms are full installments."} Totals are without interest.</p>
+        <p className="assumed">{summary.taken ? "Upcoming terms count as full installments." : "The next term counts as yours with ₹0 paid; later terms are full installments."} Only the total paid is without interest.</p>
       </div>
       <div className="value-group">
         <h3>On the money you receive</h3>
