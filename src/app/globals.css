@@ -108,6 +108,8 @@ p.preview { display: block; }
 .value-stats .stat span { color: var(--muted, #5d6b60); }
 .value-group { margin-top: 1rem; }
 .value-group h3 { margin: 0 0 .5rem; font-size: 1rem; }
-.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .5rem; font-size: .85rem; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem .6rem; margin-bottom: .5rem; }
+.legend button { display: inline-flex; align-items: center; padding: .3rem .7rem; border: 1px solid #cdd9cb; border-radius: 999px; background: #fff; color: inherit; font-size: .85rem; cursor: pointer; }
+.legend button.off { opacity: .5; text-decoration: line-through; }
 .legend i { display: inline-block; width: 1.1rem; height: 3px; margin-right: .4rem; vertical-align: middle; border-radius: 2px; }
 .panel svg { display: block; width: 100%; height: auto; }
