@@ -132,6 +132,7 @@ export function chitValue(chit: Chit, rate: number, nextDiscount: number | null,
   const bids = new Map(chit.bids.map((bid) => [bid.term_number, bid]));
   let now = 0;
   let end = 0;
+  let totalPaid = 0;
   for (let term = 1; term <= chit.total_terms; term++) {
     const bid = bids.get(term);
     const recorded = term <= summary.lastTerm;
@@ -140,13 +141,15 @@ export function chitValue(chit: Chit, rate: number, nextDiscount: number | null,
     const amount = bid ? (bid.is_mine ? 0 : bid.amount_paid) : mineNext ? 0 : per;
     if (recorded) now += grow(amount, date, nowDate, rate);
     end += grow(amount, date, lastDate, rate);
+    totalPaid += amount;
   }
   const inHand = summary.nextTerm !== null && !summary.taken && nextDiscount !== null ? totalValue(chit) - nextDiscount - per : null;
   const mine = myBid(chit);
   const payout = mine ? mine.net_in_hand_amount : inHand;
   const payoutDate = mine ? mine.date : summary.nextDate;
   const receivedEnd = payout !== null && payoutDate !== null ? Math.round(grow(payout, payoutDate, lastDate, receivedRate) * 100) / 100 : null;
-  return { payout, payoutDate, receivedEnd, valueNow: Math.round(now * 100) / 100, valueEnd: Math.round(end * 100) / 100, inHand, nowDate, endDate: lastDate };
+  const totalPayment = Math.round(totalPaid * 100) / 100;
+  return { payout, payoutDate, receivedEnd, totalPaid: totalPayment, netCost: payout === null ? null : Math.round((totalPayment - payout) * 100) / 100, valueNow: Math.round(now * 100) / 100, valueEnd: Math.round(end * 100) / 100, inHand, nowDate, endDate: lastDate };
 }
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });

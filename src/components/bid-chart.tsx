@@ -39,6 +39,7 @@ export function BidChart({ chit }: { chit: Chit }) {
     previous = bid.term_number;
     return { id: bid.id, term_number: bid.term_number, bid_discount: bid.bid_discount, non_taken_amount: bid.non_taken_amount, net_in_hand_amount: bid.net_in_hand_amount, cumulative_paid: Math.round(total * 100) / 100 };
   });
+  const mine = chit.bids.find((bid) => bid.is_mine);
   const shown = series.filter((line) => !hidden.includes(line.key));
   const max = niceMax(Math.max(0, ...bids.flatMap((bid) => shown.map((line) => bid[line.key] ?? 0))));
   const x = (term: number) => left + (chit.total_terms === 1 ? 0.5 : (term - 1) / (chit.total_terms - 1)) * (W - left - right);
@@ -65,11 +66,15 @@ export function BidChart({ chit }: { chit: Chit }) {
       {Array.from({ length: chit.total_terms }, (_, index) => index + 1).filter((term) => term === 1 || term % step === 0 || term === chit.total_terms).map((term) =>
         <text key={term} x={x(term)} y={H - 14} textAnchor="middle" fontSize="11" fill="#546359">{term}</text>)}
       <text x={(left + W - right) / 2} y={H - 1} textAnchor="middle" fontSize="11" fill="#546359">Term</text>
+      {mine && <g>
+        <line x1={x(mine.term_number)} x2={x(mine.term_number)} y1={top} y2={H - bottom} stroke="#b3261e" strokeWidth="2" strokeDasharray="5 4"/>
+        <text x={x(mine.term_number)} y={top + 10} textAnchor={mine.term_number > chit.total_terms / 2 ? "end" : "start"} dx={mine.term_number > chit.total_terms / 2 ? -6 : 6} fontSize="11" fontWeight="700" fill="#b3261e">You took it (term {mine.term_number})</text>
+      </g>}
       {shown.map((line) => {
         const points = bids.filter((bid) => bid[line.key] !== null);
         return <g key={line.key}>
           <polyline fill="none" stroke={line.color} strokeWidth="2.5" strokeLinejoin="round" points={points.map((bid) => `${x(bid.term_number)},${y(bid[line.key] as number)}`).join(" ")}/>
-          {points.map((bid) => <circle key={bid.id} cx={x(bid.term_number)} cy={y(bid[line.key] as number)} r="4" fill={line.color}>
+          {points.map((bid) => <circle key={bid.id} cx={x(bid.term_number)} cy={y(bid[line.key] as number)} r={bid.term_number === mine?.term_number ? 6 : 4} fill={line.color} stroke={bid.term_number === mine?.term_number ? "#b3261e" : undefined} strokeWidth="2">
             <title>{`Term ${bid.term_number} · ${line.label}: ${money(bid[line.key] as number)}`}</title>
           </circle>)}
         </g>;

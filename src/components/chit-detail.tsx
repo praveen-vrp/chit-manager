@@ -64,8 +64,9 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
         {value && validRate ? <div className="value-stats">
           <Stat label={`Value now (to ${displayDate(value.nowDate)})`} value={money(value.valueNow)}/>
           <Stat label={`Value at the end (${displayDate(value.endDate)})`} value={money(value.valueEnd)}/>
+          <Stat label="Total you will have paid at the end" value={money(value.totalPaid)}/>
         </div> : <p className="assumed">Enter a valid interest rate.</p>}
-        <p className="assumed">{summary.taken ? "Upcoming terms count as full installments." : "The next term counts as yours with ₹0 paid; later terms are full installments."}</p>
+        <p className="assumed">{summary.taken ? "Upcoming terms count as full installments." : "The next term counts as yours with ₹0 paid; later terms are full installments."} Totals are without interest.</p>
       </div>
       <div className="value-group">
         <h3>On the money you receive</h3>
@@ -82,6 +83,7 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
         {value && validReceivedRate ? <div className="value-stats">
           <Stat label={summary.taken ? "Amount you received" : "In hand if you take next"} value={value.payout === null ? "—" : money(value.payout)}/>
           <Stat label={`Value at the end (${displayDate(value.endDate)})`} value={value.receivedEnd === null ? "—" : money(value.receivedEnd)}/>
+          <Stat label="Net paid at the end (paid − received)" value={value.netCost === null ? "—" : money(value.netCost)}/>
         </div> : <p className="assumed">Enter a valid interest rate.</p>}
       </div>
     </section>

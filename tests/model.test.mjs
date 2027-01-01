@@ -50,6 +50,7 @@ test("interest values grow payments monthly and treat the next term as free when
   assert.equal(open.valueNow, 1000);
   assert.equal(open.valueEnd, 2000, "Term 2 is mine and free; term 3 is a full payment.");
   assert.equal(open.inHand, 1500);
+  assert.deepEqual([open.totalPaid, open.netCost], [2000, 500], "Payments 1000 + 0 + 1000, less the 1500 payout.");
   const grown = chitValue({ ...small, bids: [bid] }, 10, null);
   assert.equal(grown.valueNow, Math.round(1000 * 1.1 ** (31 / 30.4375) * 100) / 100);
   assert.equal(open.receivedEnd, 1500, "Next term payout of 1500 at 0% interest.");
