@@ -1,0 +1,59 @@
+"use client";
+
+import { money, type Chit } from "../lib/model";
+
+const series = [
+  { key: "bid_discount", label: "Discount", color: "#c0742a" },
+  { key: "non_taken_amount", label: "Paid by non-taken members", color: "#2f7d57" },
+  { key: "net_in_hand_amount", label: "Winner received", color: "#3b5ea8" },
+] as const;
+
+const W = 640, H = 300, left = 64, right = 16, top = 16, bottom = 36;
+
+function niceMax(value: number) {
+  if (value <= 0) return 1;
+  const unit = 10 ** Math.floor(Math.log10(value));
+  return Math.ceil(value / unit) * unit;
+}
+
+function compact(value: number) {
+  if (value >= 10000000) return `${+(value / 10000000).toFixed(2)}Cr`;
+  if (value >= 100000) return `${+(value / 100000).toFixed(2)}L`;
+  if (value >= 1000) return `${+(value / 1000).toFixed(1)}k`;
+  return String(value);
+}
+
+export function BidChart({ chit }: { chit: Chit }) {
+  const bids = [...chit.bids].sort((a, b) => a.term_number - b.term_number);
+  if (bids.length === 0) return null;
+  const max = niceMax(Math.max(...bids.flatMap((bid) => series.map((line) => bid[line.key] ?? 0))));
+  const x = (term: number) => left + (chit.total_terms === 1 ? 0.5 : (term - 1) / (chit.total_terms - 1)) * (W - left - right);
+  const y = (value: number) => top + (1 - value / max) * (H - top - bottom);
+  const ticks = [0, 1, 2, 3, 4].map((index) => (max * index) / 4);
+  const step = Math.max(1, Math.ceil(chit.total_terms / 10));
+
+  return <section className="panel" aria-label="Bid chart">
+    <h2>Bid chart</h2>
+    <div className="legend">
+      {series.map((line) => <span key={line.key}><i style={{ background: line.color }}/>{line.label}</span>)}
+    </div>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Discount, amount paid by non-taken members and winner received for each term">
+      {ticks.map((tick) => <g key={tick}>
+        <line x1={left} x2={W - right} y1={y(tick)} y2={y(tick)} stroke="#d9e2d6"/>
+        <text x={left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="#546359">₹{compact(tick)}</text>
+      </g>)}
+      {Array.from({ length: chit.total_terms }, (_, index) => index + 1).filter((term) => term === 1 || term % step === 0 || term === chit.total_terms).map((term) =>
+        <text key={term} x={x(term)} y={H - 14} textAnchor="middle" fontSize="11" fill="#546359">{term}</text>)}
+      <text x={(left + W - right) / 2} y={H - 1} textAnchor="middle" fontSize="11" fill="#546359">Term</text>
+      {series.map((line) => {
+        const points = bids.filter((bid) => bid[line.key] !== null);
+        return <g key={line.key}>
+          <polyline fill="none" stroke={line.color} strokeWidth="2.5" strokeLinejoin="round" points={points.map((bid) => `${x(bid.term_number)},${y(bid[line.key] as number)}`).join(" ")}/>
+          {points.map((bid) => <circle key={bid.id} cx={x(bid.term_number)} cy={y(bid[line.key] as number)} r="4" fill={line.color}>
+            <title>{`Term ${bid.term_number} · ${line.label}: ${money(bid[line.key] as number)}`}</title>
+          </circle>)}
+        </g>;
+      })}
+    </svg>
+  </section>;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BidChart } from "./bid-chart";
 import { chitSummary, chitValue, displayDate, money, myBid, suggestedDate, totalValue, type Bid, type Chit } from "../lib/model";
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -116,5 +117,6 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
         })}
       </ul>
     </section>
+    <BidChart chit={chit}/>
   </>;
 }
