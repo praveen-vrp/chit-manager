@@ -75,7 +75,7 @@ export function ChitDetail({ chit, onBack, onEdit, onDelete, onBid, onDeleteBid 
           </label>
           {!summary.taken && summary.nextTerm !== null && <label>Upcoming bid discount for term {summary.nextTerm} (₹)
             <input inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} aria-invalid={!validDiscount}/>
-            <small>If you take the next term, you get the chit value minus this discount.</small>
+            <small>If you take the next term, you get the chit value minus this discount minus one installment.</small>
           </label>}
         </div>
         {value && validReceivedRate ? <div className="value-stats">

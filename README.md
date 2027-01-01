@@ -25,7 +25,7 @@ With `T` total terms and `P` amount per term, the chit value is `T × P`. Each t
 | Members who have not taken the chit | `P − D ÷ (T − n)` |
 | This term's winner and earlier winners | `P` |
 
-The winner's net in hand is `T × P − D`, and you pay `0` in the term you win. The last term has nobody left to share with, so its discount is `0`. Shares are rounded down to the paisa; if the agent collects a rounded figure, enter it as the actual amount paid.
+The winner's net in hand is `T × P − D − P`: your own installment is deducted from the payout, so you pay `0` separately in the term you win. The last term has nobody left to share with, so its discount is `0`. Shares are rounded down to the paisa; if the agent collects a rounded figure, enter it as the actual amount paid.
 
 For terms after you took the chit, the bid form also takes the amount paid by members who have not taken it, stored separately from your own full payment. Bid discount and **Taken by** are optional. Without a discount you are counted as paying `P`, and the winner's net in hand stays blank.
 

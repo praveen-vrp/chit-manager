@@ -87,7 +87,7 @@ function initialize() {
       `SELECT DISTINCT b.chit_id::text AS id FROM public.bids b JOIN public.chits c ON c.id = b.chit_id
        WHERE (b.non_taken_amount IS NULL AND b.bid_discount IS NOT NULL)
           OR (b.is_mine AND b.amount_paid <> 0)
-          OR (b.bid_discount IS NOT NULL AND b.net_in_hand_amount IS DISTINCT FROM c.total_terms * c.per_time_amount - b.bid_discount)`,
+          OR (b.bid_discount IS NOT NULL AND b.net_in_hand_amount IS DISTINCT FROM c.total_terms * c.per_time_amount - b.bid_discount - c.per_time_amount)`,
     );
     for (const { id } of rows) await recalculate(client, id, await lockChit(client, id));
   }).catch((error) => {

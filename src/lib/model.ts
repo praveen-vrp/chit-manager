@@ -79,7 +79,7 @@ export function bidAmounts(chit: ChitTerms, term: number, discount: number | nul
     share: share / 100,
     payable: (isMine ? 0 : tookEarlier ? per : per - share) / 100,
     nonTaken: discount === null ? null : (per - share) / 100,
-    netInHand: discount === null ? null : (per * chit.total_terms - paise(discount)) / 100,
+    netInHand: discount === null ? null : (per * chit.total_terms - paise(discount) - per) / 100,
   };
 }
 
@@ -141,7 +141,7 @@ export function chitValue(chit: Chit, rate: number, nextDiscount: number | null,
     if (recorded) now += grow(amount, date, nowDate, rate);
     end += grow(amount, date, lastDate, rate);
   }
-  const inHand = summary.nextTerm !== null && !summary.taken && nextDiscount !== null ? totalValue(chit) - nextDiscount : null;
+  const inHand = summary.nextTerm !== null && !summary.taken && nextDiscount !== null ? totalValue(chit) - nextDiscount - per : null;
   const mine = myBid(chit);
   const payout = mine ? mine.net_in_hand_amount : inHand;
   const payoutDate = mine ? mine.date : summary.nextDate;

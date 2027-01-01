@@ -64,7 +64,7 @@ export function BidForm({ chit, term, bid, onSave, onClose }: {
         <span>You receive</span><strong>{amounts.netInHand === null ? "—" : money(amounts.netInHand)}</strong>
         <small>{amounts.netInHand === null
           ? "Enter the bid discount to see this."
-          : "Chit value − discount. You pay nothing for this term."}</small>
+          : `Chit value − discount − one ${money(chit.per_time_amount)} installment (deducted from the payout, nothing else to pay).`}</small>
       </> : <>
         <span>You pay this term</span><strong>{money(amounts.payable)}</strong>
         <small>{tookEarlier
