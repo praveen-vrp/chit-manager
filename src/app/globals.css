@@ -113,3 +113,20 @@ p.preview { display: block; }
 .legend button.off { opacity: .5; text-decoration: line-through; }
 .legend i { display: inline-block; width: 1.1rem; height: 3px; margin-right: .4rem; vertical-align: middle; border-radius: 2px; }
 .panel svg { display: block; width: 100%; height: auto; }
+.tabs { display: flex; gap: .4rem; margin-bottom: 1rem; }
+.tabs button { padding: .5rem 1rem; border: 1px solid #cdd9cb; border-radius: 999px; background: #fff; color: inherit; cursor: pointer; font-weight: 600; }
+.tabs button[aria-selected="true"] { background: var(--green, #213f31); border-color: var(--green, #213f31); color: #fff; }
+.calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.calendar-head h2 { margin: 0; }
+.legend-dots { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .7rem 0; font-size: .8rem; color: var(--muted); }
+.dot { display: inline-block; width: .6rem; height: .6rem; margin-right: .3rem; border-radius: 50%; flex: none; }
+.dots .dot { margin: 0; }
+.dot.done { background: #2f7d57; } .dot.mine { background: #b3261e; } .dot.missing { background: #a0a8a2; } .dot.upcoming { background: #fff; border: 2px solid #c0742a; }
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.weekday { text-align: center; font-size: .72rem; color: var(--muted); }
+.day { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 3rem; padding: .25rem 0; border-radius: 8px; background: #f3f6f0; font-size: .85rem; }
+.day.has-events { background: #e5eee0; font-weight: 700; }
+.dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.events { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.events button { display: grid; grid-template-columns: auto 1fr; gap: .1rem .5rem; align-items: center; width: 100%; padding: .6rem .8rem; border: 1px solid #dfe7da; border-radius: 10px; background: #fff; color: inherit; text-align: left; cursor: pointer; }
+.events small { grid-column: 2; color: var(--muted); }

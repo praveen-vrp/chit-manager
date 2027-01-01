@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { chitSummary, displayDate, money, totalValue, type Bid, type Chit } from "../lib/model";
 import { api, ApiError, message, write } from "./api";
 import { BidForm } from "./bid-form";
+import { BidCalendar } from "./bid-calendar";
 import { ChitDetail } from "./chit-detail";
 import { ChitForm } from "./chit-form";
 import { FormDialog } from "./form-dialog";
@@ -53,6 +54,7 @@ export default function ChitManager() {
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [tab, setTab] = useState<"chits" | "calendar">("chits");
   const chit = chits?.find(({ id }) => id === selected);
 
   useEffect(() => {
@@ -135,8 +137,13 @@ export default function ChitManager() {
           <div className="stat"><span>Total paid</span><strong>{money(paid)}</strong></div>
           <div className="stat"><span>Total received</span><strong>{money(received)}</strong></div>
         </section>
-        {chits.length === 0 && <p className="panel">No chits yet. Add your first one to start tracking bids.</p>}
-        <ul className="cards">
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={tab === "chits"} onClick={() => setTab("chits")}>Chits</button>
+          <button role="tab" aria-selected={tab === "calendar"} onClick={() => setTab("calendar")}>Calendar</button>
+        </div>
+        {tab === "calendar" && <BidCalendar chits={chits} onOpen={setSelected}/>}
+        {tab === "chits" && chits.length === 0 && <p className="panel">No chits yet. Add your first one to start tracking bids.</p>}
+        {tab === "chits" && <ul className="cards">
           {summaries.map((item) => <li key={item.chit.id}>
             <button className="panel card" onClick={() => setSelected(item.chit.id)}>
               <span className="eyebrow">{item.chit.agent_name}</span>
@@ -148,7 +155,7 @@ export default function ChitManager() {
               <span className="tag">{!item.taken ? "Not taken yet" : item.received === null ? "Taken" : `Taken · received ${money(item.received)}`}</span>
             </button>
           </li>)}
-        </ul>
+        </ul>}
       </>}
     </main>
 
