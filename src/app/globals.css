@@ -130,3 +130,5 @@ p.preview { display: block; }
 .events { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
 .events button { display: grid; grid-template-columns: auto 1fr; gap: .1rem .5rem; align-items: center; width: 100%; padding: .6rem .8rem; border: 1px solid #dfe7da; border-radius: 10px; background: #fff; color: inherit; text-align: left; cursor: pointer; }
 .events small { grid-column: 2; color: var(--muted); }
+.month-total { margin: .6rem 0 0; }
+.month-total strong { font-size: 1.25rem; color: var(--green, #213f31); }

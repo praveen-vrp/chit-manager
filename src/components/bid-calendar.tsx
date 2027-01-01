@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { displayDate, money, suggestedDate, type Chit } from "../lib/model";
 
-type CalendarEvent = { chitId: string; title: string; term: number; date: string; kind: "done" | "mine" | "missing" | "upcoming"; text: string };
+type CalendarEvent = { chitId: string; title: string; term: number; date: string; kind: "done" | "mine" | "missing" | "upcoming"; text: string; per: number; paid: number };
 
 function events(chits: Chit[]) {
   const list: CalendarEvent[] = [];
@@ -12,11 +12,11 @@ function events(chits: Chit[]) {
     const last = Math.max(0, ...chit.bids.map((bid) => bid.term_number));
     for (let term = 1; term <= chit.total_terms; term++) {
       const bid = bids.get(term);
-      const base = { chitId: chit.id, title: chit.title, term };
+      const base = { chitId: chit.id, title: chit.title, term, per: chit.per_time_amount, paid: 0 };
       if (bid) {
         list.push(bid.is_mine
           ? { ...base, date: bid.date, kind: "mine", text: `You took it · received ${bid.net_in_hand_amount === null ? "—" : money(bid.net_in_hand_amount)}` }
-          : { ...base, date: bid.date, kind: "done", text: `You paid ${money(bid.amount_paid)}` });
+          : { ...base, paid: bid.amount_paid, date: bid.date, kind: "done", text: `You paid ${money(bid.amount_paid)}` });
       } else if (term < last) {
         list.push({ ...base, date: suggestedDate(chit, term), kind: "missing", text: `Not recorded · ${money(chit.per_time_amount)} counted as paid` });
       } else {
@@ -42,6 +42,7 @@ export function BidCalendar({ chits, onOpen }: { chits: Chit[]; onOpen: (id: str
   const offset = (first.getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   const inMonth = all.filter((item) => item.date.startsWith(key));
+  const paidThisMonth = Math.round(inMonth.reduce((sum, item) => sum + item.paid, 0) * 100) / 100;
   const byDay = (day: number) => inMonth.filter((item) => Number(item.date.slice(8)) === day);
 
   return <section className="panel calendar" aria-label="Bid calendar">
@@ -50,6 +51,7 @@ export function BidCalendar({ chits, onOpen }: { chits: Chit[]; onOpen: (id: str
       <h2>{monthName.format(first)}</h2>
       <button className="button secondary" onClick={() => shift(1)} aria-label="Next month">›</button>
     </div>
+    <p className="month-total">Paid this month <strong>{money(paidThisMonth)}</strong></p>
     <div className="legend-dots">
       <span><i className="dot done"/>Bid recorded</span><span><i className="dot mine"/>You took it</span>
       <span><i className="dot missing"/>Not recorded</span><span><i className="dot upcoming"/>Upcoming (tentative)</span>
@@ -69,7 +71,7 @@ export function BidCalendar({ chits, onOpen }: { chits: Chit[]; onOpen: (id: str
       {inMonth.map((item) => <li key={`${item.chitId}-${item.term}`}>
         <button onClick={() => onOpen(item.chitId)}>
           <i className={`dot ${item.kind}`}/>
-          <span><strong>{displayDate(item.date)}</strong> · {item.title} · Term {item.term}</span>
+          <span><strong>{displayDate(item.date)}</strong> · {item.title} · Term {item.term} ({money(item.per)})</span>
           <small>{item.text}</small>
         </button>
       </li>)}
